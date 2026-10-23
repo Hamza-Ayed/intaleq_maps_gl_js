@@ -1,5 +1,8 @@
 /**
- * Utilities for Intaleq Map SDK.
+ * وظيفة الملف: تنفيذ جزء utils ضمن حزمة العميل أو التطبيق.
+ */
+/**
+ * Utilities for Siro Map SDK.
  */
 export class PolylineUtils {
     /**

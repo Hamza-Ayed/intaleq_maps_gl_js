@@ -1,8 +1,11 @@
 /**
- * Default Intaleq branding colors and stylings.
+ * وظيفة الملف: تنفيذ جزء constants ضمن حزمة العميل أو التطبيق.
  */
-export const IntaleqColors = {
-    /** The signature Intaleq Blue color. */
+/**
+ * Default Siro branding colors and stylings.
+ */
+export const SiroColors = {
+    /** The signature Siro Blue color. */
     primaryBlue: '#0D47A1',
 
     /** Cyan used for remaining route lines. */

@@ -1,25 +1,25 @@
-# Intaleq Maps JS SDK (`intaleq-maps-gl`)
+# Siro Maps JS SDK (`siro-maps-gl`)
 
-A premium JavaScript/TypeScript SDK for the Intaleq Map Platform, built on top of MapLibre GL. Optimized for high-performance mapping in Jordan, Syria, and the broader region.
+A premium JavaScript/TypeScript SDK for the Siro Map Platform, built on top of MapLibre GL. Optimized for high-performance mapping in Jordan, Syria, and the broader region.
 
 ## Features
 
-- **Simplified Geometry**: Use `addIntaleqMarker`, `addIntaleqPolyline`, `addIntaleqPolygon`, and `addIntaleqCircle` for rapid development.
-- **Intaleq Routing**: Integrated multi-profile routing API.
-- **Intaleq Geocoding**: High-performance place search and reverse geocoding.
-- **Branding-Ready**: Built-in Intaleq branding colors and premium map styles (Obsidian, Light, Satellite).
+- **Simplified Geometry**: Use `addSiroMarker`, `addSiroPolyline`, `addSiroPolygon`, and `addSiroCircle` for rapid development.
+- **Siro Routing**: Integrated multi-profile routing API.
+- **Siro Geocoding**: High-performance place search and reverse geocoding.
+- **Branding-Ready**: Built-in Siro branding colors and premium map styles (Obsidian, Light, Satellite).
 - **Polyline decoding**: Built-in support for decoding server-side encoded routes.
 
 ## Installation
 
 ```bash
-npm install intaleq-maps-gl
+npm install siro-maps-gl
 ```
 
 Or via CDN:
 
 ```html
-<script src="https://unpkg.com/intaleq-maps-gl/dist/index.js"></script>
+<script src="https://unpkg.com/siro-maps-gl/dist/index.js"></script>
 ```
 
 ## Quick Start
@@ -27,17 +27,17 @@ Or via CDN:
 ### Initialize the Map
 
 ```javascript
-import { IntaleqMap } from 'intaleq-maps-gl';
+import { SiroMap } from 'siro-maps-gl';
 
-const map = new IntaleqMap({
+const map = new SiroMap({
   container: 'map',
-  apiKey: 'YOUR_INTALEQ_API_KEY',
+  apiKey: 'YOUR_SIRO_API_KEY',
   styleType: 'obsidian'
 });
 
 map.on('load', () => {
     // Add a marker
-    map.addIntaleqMarker({
+    map.addSiroMarker({
         position: [36.2765, 33.5138], // [lng, lat]
         color: '#0D47A1'
     });
@@ -55,7 +55,7 @@ console.log(results);
 
 ```javascript
 const route = await map.getRoute([36.2, 33.5], [36.3, 33.6]);
-map.addIntaleqPolyline({
+map.addSiroPolyline({
     id: 'route-line',
     coordinates: route.geometry.coordinates
 });
@@ -63,7 +63,7 @@ map.addIntaleqPolyline({
 
 ## Documentation
 
-For full documentation and API reference, visit the [Intaleq Documentation](https://map-dashbord.intaleqapp.com/dashboard.html#docs).
+For full documentation and API reference, visit the [Siro Documentation](https://map-dashboard.intaleqapp.com/console/documentation).
 
 ## License
 

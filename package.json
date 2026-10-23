@@ -1,13 +1,13 @@
 {
-  "name": "intaleq-maps-gl",
+  "name": "siro-maps-gl",
   "version": "1.0.0",
-  "description": "Premium JavaScript SDK for Intaleq Map Platform (Jordan & Syria)",
+  "description": "Premium JavaScript SDK for Siro Map Platform (Jordan & Syria)",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Hamza-Ayed/intaleq_maps_gl_js.git"
+    "url": "git+https://github.com/Hamza-Ayed/siro_map_gl_js.git"
   },
   "homepage": "https://intaleqapp.com",
   "scripts": {
@@ -17,13 +17,13 @@
   },
   "keywords": [
     "maps",
-    "intaleq",
+    "siro",
     "jordan",
     "syria",
     "vector-tiles",
     "maplibre"
   ],
-  "author": "Intaleq team",
+  "author": "Siro team",
   "license": "MIT",
   "peerDependencies": {
     "maplibre-gl": "^5.1.1"

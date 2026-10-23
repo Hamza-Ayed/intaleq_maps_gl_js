@@ -1,9 +1,10 @@
 <!DOCTYPE html>
+<!-- وظيفة الملف: صفحة «Siro Maps JS SDK - Live Demo»؛ تعرض المحتوى أو التفاعل الخاص بها ضمن واجهة المنصة. -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Intaleq Maps JS SDK - Live Demo</title>
+    <title>Siro Maps JS SDK - Live Demo</title>
     <link href="https://unpkg.com/maplibre-gl@5.1.1/dist/maplibre-gl.css" rel="stylesheet" />
     <style>
         body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; overflow: hidden; }
@@ -41,8 +42,8 @@
 <body>
 
 <div class="overlay">
-    <h1>Intaleq SDK Demo</h1>
-    <p>This demo showcases the <b>Intaleq Maps JS SDK</b> in action. It utilizes our premium Obsidian style and simplified geometry API.</p>
+    <h1>Siro SDK Demo</h1>
+    <p>This demo showcases the <b>Siro Maps JS SDK</b> in action. It utilizes our premium Obsidian style and simplified geometry API.</p>
     <button class="btn" onclick="addDemoObjects()">Add Route & Marker</button>
     <div id="status" class="status"></div>
 </div>
@@ -51,16 +52,16 @@
 
 <!-- Since we haven't published to NPM yet, we reference the local source in this demo template -->
 <!-- In a real world production example, you would use: -->
-<!-- <script src="https://unpkg.com/intaleq-maps-gl/dist/index.js"></script> -->
+<!-- <script src="https://unpkg.com/siro-maps-gl/dist/index.js"></script> -->
 
 <script type="module">
-    // Mocking the IntaleqMap interface for this standalone demo 
+    // Mocking the SiroMap interface for this standalone demo 
     // In production, this would be imported from the SDK
-    import { IntaleqMap, PolylineUtils } from '../src/index.ts';
+    import { SiroMap, PolylineUtils } from '../src/index.ts';
 
-    const apiKey = 'YOUR_INTALEQ_API_KEY'; // Replace with a valid key for live testing
+    const apiKey = 'YOUR_SIRO_API_KEY'; // Replace with a valid key for live testing
 
-    const map = new IntaleqMap({
+    const map = new SiroMap({
         container: 'map',
         apiKey: apiKey,
         styleType: 'obsidian',
@@ -69,10 +70,10 @@
     });
 
     window.addDemoObjects = async () => {
-        document.getElementById('status').innerText = 'Adding Intaleq objects...';
+        document.getElementById('status').innerText = 'Adding Siro objects...';
         
         // 1. Add a Marker
-        map.addIntaleqMarker({
+        map.addSiroMarker({
             position: [36.2765, 33.5138],
             color: '#0D47A1'
         });
@@ -85,7 +86,7 @@
             [36.29, 33.525]
         ];
 
-        map.addIntaleqPolyline({
+        map.addSiroPolyline({
             id: 'demo-route',
             coordinates: mockCoordinates,
             width: 6,
@@ -96,7 +97,7 @@
     };
 
     map.on('load', () => {
-        console.log('Intaleq Map Loaded');
+        console.log('Siro Map Loaded');
     });
 </script>
 

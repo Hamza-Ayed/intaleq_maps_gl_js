@@ -1,11 +1,17 @@
+/**
+ * وظيفة الملف: تنفيذ جزء index ضمن حزمة العميل أو التطبيق.
+ */
 import maplibregl from 'maplibre-gl';
-import { IntaleqColors } from './constants';
+import { SiroColors } from './constants';
 import { PolylineUtils } from './utils';
+import { SiroTelemetryService, TelemetryPoint, SiroTelemetryOptions } from './telemetry';
 
-export interface IntaleqMapOptions extends Omit<maplibregl.MapOptions, 'container'> {
+export interface SiroMapOptions extends Omit<maplibregl.MapOptions, 'container'> {
     container: string | HTMLElement;
     apiKey: string;
     styleType?: 'obsidian' | 'light' | 'hybrid' | 'satellite';
+    driverId?: string;
+    telemetryBaseUrl?: string;
 }
 
 export interface MarkerOptions extends maplibregl.MarkerOptions {
@@ -39,17 +45,17 @@ export interface CircleOptions {
 }
 
 /**
- * Intaleq Maps JS SDK
+ * Siro Maps JS SDK
  * Optimized for Jordan & Syria mapping services.
  */
-export class IntaleqMap extends maplibregl.Map {
-    private readonly intaleqApiKey: string;
-    private addedIntaleqIds: Set<string> = new Set();
+export class SiroMap extends maplibregl.Map {
+    private readonly siroApiKey: string;
+    private addedSiroIds: Set<string> = new Set();
 
-    constructor(options: IntaleqMapOptions) {
+    constructor(options: SiroMapOptions) {
         const { apiKey, styleType = 'obsidian', ...mapOptions } = options;
 
-        const styleUrl = `https://maps.intaleq.com/styles/${styleType}/style.json?key=${apiKey}`;
+        const styleUrl = `https://maps.siro.com/styles/${styleType}/style.json?key=${apiKey}`;
 
         super({
             ...mapOptions,
@@ -58,7 +64,7 @@ export class IntaleqMap extends maplibregl.Map {
             center: mapOptions.center ?? [35.9239, 31.9522], // Default to Amman
             zoom: mapOptions.zoom ?? 12,
             transformRequest: (url: string) => {
-                if (url.includes('intaleq.com')) {
+                if (url.includes('siro.com')) {
                     const separator = url.includes('?') ? '&' : '?';
                     return {
                         url: `${url}${separator}key=${apiKey}`
@@ -68,22 +74,29 @@ export class IntaleqMap extends maplibregl.Map {
             }
         });
 
-        this.intaleqApiKey = apiKey;
+        this.siroApiKey = apiKey;
+        this.telemetry = new SiroTelemetryService({
+            apiKey,
+            baseUrl: options.telemetryBaseUrl ?? 'https://map-saas.intaleqapp.com',
+            driverId: options.driverId
+        });
     }
 
+    public readonly telemetry: SiroTelemetryService;
+
     /**
-     * Helper to search for places using Intaleq Geocoding API
+     * Helper to search for places using Siro Geocoding API
      */
     async search(query: string) {
-        const response = await fetch(`https://map-saas.intaleq.com/v1/geocoding/search?q=${encodeURIComponent(query)}&key=${this.intaleqApiKey}`);
+        const response = await fetch(`https://map-saas.siro.com/v1/geocoding/search?q=${encodeURIComponent(query)}&key=${this.siroApiKey}`);
         return response.json();
     }
 
     /**
-     * Helper to get routes using Intaleq Routing API
+     * Helper to get routes using Siro Routing API
      */
     async getRoute(start: [number, number], end: [number, number], profile: 'car' | 'bike' | 'foot' = 'car') {
-        const response = await fetch(`https://map-saas.intaleq.com/v1/routing/route?start=${start.join(',')}&end=${end.join(',')}&profile=${profile}&key=${this.intaleqApiKey}`);
+        const response = await fetch(`https://map-saas.siro.com/v1/routing/route?start=${start.join(',')}&end=${end.join(',')}&profile=${profile}&key=${this.siroApiKey}`);
         return response.json();
     }
 
@@ -92,7 +105,7 @@ export class IntaleqMap extends maplibregl.Map {
     /**
      * Add a high-quality marker to the map (HTML-based).
      */
-    addIntaleqMarker(options: MarkerOptions): maplibregl.Marker {
+    addSiroMarker(options: MarkerOptions): maplibregl.Marker {
         const marker = new maplibregl.Marker(options)
             .setLngLat(options.position)
             .addTo(this);
@@ -102,7 +115,7 @@ export class IntaleqMap extends maplibregl.Map {
     /**
      * Add a polyline (route line) to the map.
      */
-    addIntaleqPolyline(options: PolylineOptions) {
+    addSiroPolyline(options: PolylineOptions) {
         const { id, coordinates, color, width, opacity } = options;
         this.addSource(id, {
             type: 'geojson',
@@ -125,18 +138,18 @@ export class IntaleqMap extends maplibregl.Map {
                 'line-cap': 'round'
             },
             paint: {
-                'line-color': color ?? IntaleqColors.primaryBlue,
+                'line-color': color ?? SiroColors.primaryBlue,
                 'line-width': width ?? 5,
                 'line-opacity': opacity ?? 1.0
             }
         });
-        this.addedIntaleqIds.add(id);
+        this.addedSiroIds.add(id);
     }
 
     /**
      * Add a polygon (with hole support) to the map.
      */
-    addIntaleqPolygon(options: PolygonOptions) {
+    addSiroPolygon(options: PolygonOptions) {
         const { id, rings, fillColor, fillOpacity, outlineColor } = options;
         this.addSource(id, {
             type: 'geojson',
@@ -155,12 +168,12 @@ export class IntaleqMap extends maplibregl.Map {
             type: 'fill',
             source: id,
             paint: {
-                'fill-color': fillColor ?? IntaleqColors.fillGray,
+                'fill-color': fillColor ?? SiroColors.fillGray,
                 'fill-opacity': fillOpacity ?? 0.4,
-                'fill-outline-color': outlineColor ?? IntaleqColors.primaryBlue
+                'fill-outline-color': outlineColor ?? SiroColors.primaryBlue
             }
         });
-        this.addedIntaleqIds.add(id);
+        this.addedSiroIds.add(id);
     }
 
     /**
@@ -168,7 +181,7 @@ export class IntaleqMap extends maplibregl.Map {
      * Note: radius is in pixels for standard GL circles. 
      * For geographic circles, consider using polygon buffers.
      */
-    addIntaleqCircle(options: CircleOptions) {
+    addSiroCircle(options: CircleOptions) {
         const { id, position, radiusMetres, color, opacity, strokeColor, strokeWidth } = options;
         
         this.addSource(id, {
@@ -189,31 +202,31 @@ export class IntaleqMap extends maplibregl.Map {
             source: id,
             paint: {
                 'circle-radius': radiusMetres / 10, // Rough pixel approximation for demo
-                'circle-color': color ?? IntaleqColors.primaryBlue,
+                'circle-color': color ?? SiroColors.primaryBlue,
                 'circle-opacity': opacity ?? 0.6,
                 'circle-stroke-color': strokeColor ?? '#ffffff',
                 'circle-stroke-width': strokeWidth ?? 2
             }
         });
-        this.addedIntaleqIds.add(id);
+        this.addedSiroIds.add(id);
     }
 
     /**
-     * Remove an object added via Intaleq helpers.
+     * Remove an object added via Siro helpers.
      */
-    removeIntaleqObject(id: string) {
+    removeSiroObject(id: string) {
         if (this.getLayer(id)) this.removeLayer(id);
         if (this.getSource(id)) this.removeSource(id);
-        this.addedIntaleqIds.delete(id);
+        this.addedSiroIds.delete(id);
     }
 
     /**
-     * Clear all objects added via Intaleq helpers.
+     * Clear all objects added via Siro helpers.
      */
     clearAll() {
-        this.addedIntaleqIds.forEach(id => this.removeIntaleqObject(id));
-        this.addedIntaleqIds.clear();
+        this.addedSiroIds.forEach(id => this.removeSiroObject(id));
+        this.addedSiroIds.clear();
     }
 }
 
-export { maplibregl, IntaleqColors, PolylineUtils };
+export { maplibregl, SiroColors, PolylineUtils, SiroTelemetryService, TelemetryPoint, SiroTelemetryOptions };
