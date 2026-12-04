@@ -47,23 +47,34 @@ map.on('load', () => {
 ### Search for Places
 
 ```javascript
-const results = await map.search('Amman');
-console.log(results);
+// near is [lng, lat]; country accepts an ISO code or a name (JO, SA, jordan...)
+const { results } = await map.search('مستشفى الأردن', { near: [35.91, 31.95], country: 'JO' });
+console.log(results[0].name, results[0].latitude, results[0].longitude);
+
+const suggestions = await map.autocomplete('مكة', { near: [35.91, 31.95] });
+const address = await map.reverse([35.91, 31.95]);
 ```
 
 ### Get a Route
 
 ```javascript
-const route = await map.getRoute([36.2, 33.5], [36.3, 33.6]);
+import { PolylineUtils } from 'siro-maps-gl';
+
+// [lng, lat] each; profile car | foot | bike
+const route = await map.getRoute([35.9106, 31.9539], [35.871, 31.987], 'car');
+console.log(route.distance, 'm', route.duration, 's');
 map.addSiroPolyline({
     id: 'route-line',
-    coordinates: route.geometry.coordinates
+    coordinates: PolylineUtils.decode(route.points) // points is an encoded polyline (precision 1e5)
 });
 ```
 
+The SDK talks to `https://map-saas.intaleqapp.com` (override with the `baseUrl` option). The API key goes in the
+`x-api-key` header for API calls, and is added to tile, style and font requests to `*.intaleqapp.com` only.
+
 ## Documentation
 
-For full documentation and API reference, visit the [Siro Documentation](https://map-dashboard.intaleqapp.com/console/documentation).
+For full documentation and API reference, visit the [Siro Documentation](https://map-dashbord.intaleqapp.com/console/documentation).
 
 ## License
 

@@ -12,7 +12,17 @@ export interface SiroMapOptions extends Omit<maplibregl.MapOptions, 'container'>
     styleType?: 'obsidian' | 'light' | 'hybrid' | 'satellite';
     driverId?: string;
     telemetryBaseUrl?: string;
+    /** API origin (default https://map-saas.intaleqapp.com). */
+    baseUrl?: string;
 }
+
+/** Siro theme → `theme` of /api/maps/style.json */
+const STYLE_THEMES: Record<NonNullable<SiroMapOptions['styleType']>, string> = {
+    obsidian: 'obsidian', light: 'light', hybrid: 'satellite', satellite: 'satellite',
+};
+
+/** Our hosts (API, tiles, fonts). The key is added only to these, never to third-party URLs. */
+const SIRO_HOST = /^https:\/\/([a-z0-9-]+\.)*intaleqapp\.com\//i;
 
 export interface MarkerOptions extends maplibregl.MarkerOptions {
     position: [number, number];
@@ -53,9 +63,10 @@ export class SiroMap extends maplibregl.Map {
     private addedSiroIds: Set<string> = new Set();
 
     constructor(options: SiroMapOptions) {
-        const { apiKey, styleType = 'obsidian', ...mapOptions } = options;
-
-        const styleUrl = `https://maps.siro.com/styles/${styleType}/style.json?key=${apiKey}`;
+        const { apiKey, styleType = 'obsidian', baseUrl = 'https://map-saas.intaleqapp.com', ...mapOptions } = options;
+        const origin = baseUrl.replace(/\/+$/, '');
+        // 2026-12-04: the old URLs (maps.siro.com, map-saas.siro.com/v1) never existed; nothing loaded.
+        const styleUrl = `${origin}/api/maps/style.json?theme=${STYLE_THEMES[styleType] ?? 'obsidian'}&api_key=${encodeURIComponent(apiKey)}`;
 
         super({
             ...mapOptions,
@@ -63,18 +74,18 @@ export class SiroMap extends maplibregl.Map {
             hash: mapOptions.hash ?? true,
             center: mapOptions.center ?? [35.9239, 31.9522], // Default to Amman
             zoom: mapOptions.zoom ?? 12,
+            // The tile gate answers 401 to a browser without a key (place layers), so the key rides on our hosts only.
             transformRequest: (url: string) => {
-                if (url.includes('siro.com')) {
+                if (SIRO_HOST.test(url) && !/[?&](key|api_key)=/.test(url)) {
                     const separator = url.includes('?') ? '&' : '?';
-                    return {
-                        url: `${url}${separator}key=${apiKey}`
-                    };
+                    return { url: `${url}${separator}key=${encodeURIComponent(apiKey)}` };
                 }
                 return { url };
             }
         });
 
         this.siroApiKey = apiKey;
+        this.siroBaseUrl = origin;
         this.telemetry = new SiroTelemetryService({
             apiKey,
             baseUrl: options.telemetryBaseUrl ?? 'https://map-saas.intaleqapp.com',
@@ -83,21 +94,51 @@ export class SiroMap extends maplibregl.Map {
     }
 
     public readonly telemetry: SiroTelemetryService;
+    private readonly siroBaseUrl: string;
 
-    /**
-     * Helper to search for places using Siro Geocoding API
-     */
-    async search(query: string) {
-        const response = await fetch(`https://map-saas.siro.com/v1/geocoding/search?q=${encodeURIComponent(query)}&key=${this.siroApiKey}`);
+    private async siroGet(path: string, params: Record<string, string | number | undefined>) {
+        const qs = new URLSearchParams();
+        for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
+        const response = await fetch(`${this.siroBaseUrl}${path}?${qs}`, {
+            headers: { 'x-api-key': this.siroApiKey, Accept: 'application/json' },
+        });
+        if (!response.ok) throw new Error(`Siro API ${path} failed: ${response.status}`);
         return response.json();
     }
 
     /**
-     * Helper to get routes using Siro Routing API
+     * Search places. Returns `{ results: [{ id, name, name_ar, name_en, category, latitude, longitude, ... }] }`.
+     * `near` is [lng, lat] (ranks nearby places first); `country` is an ISO code or name (JO, SA, jordan...).
      */
-    async getRoute(start: [number, number], end: [number, number], profile: 'car' | 'bike' | 'foot' = 'car') {
-        const response = await fetch(`https://map-saas.siro.com/v1/routing/route?start=${start.join(',')}&end=${end.join(',')}&profile=${profile}&key=${this.siroApiKey}`);
-        return response.json();
+    async search(query: string, opts: { near?: [number, number]; country?: string; limit?: number; language?: string } = {}) {
+        return this.siroGet('/api/geocoding/search', {
+            q: query, limit: opts.limit, country: opts.country, language: opts.language,
+            lat: opts.near?.[1], lng: opts.near?.[0],
+        });
+    }
+
+    /** Suggestions while typing (2+ characters). `near` is [lng, lat]. */
+    async autocomplete(query: string, opts: { near?: [number, number]; country?: string } = {}) {
+        if (query.trim().length < 2) return { results: [] };
+        return this.siroGet('/api/geocoding/autocomplete', { q: query, country: opts.country, lat: opts.near?.[1], lng: opts.near?.[0] });
+    }
+
+    /** The address at a point ([lng, lat]). */
+    async reverse(point: [number, number]) {
+        return this.siroGet('/api/geocoding/reverse', { lat: point[1], lng: point[0] });
+    }
+
+    /**
+     * Route from `start` to `end` ([lng, lat] each). Returns `distance` (m), `duration` (s), `points`
+     * (encoded polyline, precision 1e5), `instructions`, `alternatives`, `elevationSummary`, `ecoMetrics`.
+     * Draw it with `addSiroPolyline({ id, coordinates: PolylineUtils.decode(route.points) })`.
+     */
+    async getRoute(start: [number, number], end: [number, number], profile: 'car' | 'bike' | 'foot' = 'car',
+        opts: { steps?: boolean; alternatives?: boolean; locale?: string } = {}) {
+        return this.siroGet('/api/maps/route', {
+            fromLat: start[1], fromLng: start[0], toLat: end[1], toLng: end[0], profile,
+            steps: String(opts.steps ?? true), alternatives: String(opts.alternatives ?? false), locale: opts.locale ?? 'ar',
+        });
     }
 
     // --- Friendly Abstractions (Transformation Layer) ---
