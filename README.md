@@ -13,7 +13,7 @@ A premium JavaScript/TypeScript SDK for the Siro Map Platform, built on top of M
 ## Installation
 
 ```bash
-npm install siro-maps-gl
+npm install maplibre-gl github:Hamza-Ayed/intaleq_maps_gl_js#v1.0.2
 ```
 
 Or via CDN:

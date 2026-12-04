@@ -1,6 +1,6 @@
 {
   "name": "siro-maps-gl",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Premium JavaScript SDK for Siro Map Platform (Jordan & Syria)",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
@@ -13,7 +13,8 @@
   "scripts": {
     "build": "tsup src/index.ts --format cjs,esm --dts",
     "dev": "tsup src/index.ts --format cjs,esm --watch --dts",
-    "lint": "eslint src/**"
+    "lint": "eslint src/**",
+    "prepare": "npm run build"
   },
   "keywords": [
     "maps",

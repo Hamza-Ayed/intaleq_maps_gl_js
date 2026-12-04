@@ -1,3 +1,7 @@
+## 1.0.2 (2026-12-04)
+
+* Installs straight from GitHub (`npm install github:Hamza-Ayed/intaleq_maps_gl_js#v1.0.2`): the `prepare` script builds `dist/`.
+
 ## 1.0.1 (2026-12-04)
 
 * **Fix:** the map style, search and routing used URLs that never existed (`maps.siro.com`, `map-saas.siro.com/v1`),
