@@ -5,6 +5,17 @@ import maplibregl from 'maplibre-gl';
 import { SiroColors } from './constants';
 import { PolylineUtils } from './utils';
 import { SiroTelemetryService, TelemetryPoint, SiroTelemetryOptions } from './telemetry';
+import {
+    SpeedLimitSegment,
+    SpeedLimitStatus,
+    SpeedLimitTrackerOptions,
+    SiroSpeedLimitTracker,
+    SiroSpeedBadgeHud,
+    calibrateSpeedKmh,
+    speedLimitAt,
+    triggerOverspeedFeedback,
+    getOrCreateSiroDeviceId,
+} from './speed-limit';
 
 export interface SiroMapOptions extends Omit<maplibregl.MapOptions, 'container'> {
     container: string | HTMLElement;
@@ -95,15 +106,43 @@ export class SiroMap extends maplibregl.Map {
 
     public readonly telemetry: SiroTelemetryService;
     private readonly siroBaseUrl: string;
+    private readonly siroDeviceId: string = getOrCreateSiroDeviceId();
 
     private async siroGet(path: string, params: Record<string, string | number | undefined>) {
         const qs = new URLSearchParams();
         for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
         const response = await fetch(`${this.siroBaseUrl}${path}?${qs}`, {
-            headers: { 'x-api-key': this.siroApiKey, Accept: 'application/json' },
+            headers: {
+                'x-api-key': this.siroApiKey,
+                'x-siro-device-id': this.siroDeviceId,
+                'x-siro-sdk': 'siro_js',
+                Accept: 'application/json',
+            },
         });
         if (!response.ok) throw new Error(`Siro API ${path} failed: ${response.status}`);
         return response.json();
+    }
+
+    /**
+     * Calculate a route. Set `enableSpeedLimits: true` (opt-in paid add-on, $4/1k routes)
+     * to include posted road speed limits along the route.
+     */
+    async route(
+        origin: [number, number],
+        destination: [number, number],
+        opts: { profile?: 'car' | 'foot' | 'bike'; steps?: boolean; alternatives?: boolean; lang?: 'ar' | 'en'; enableSpeedLimits?: boolean } = {},
+    ) {
+        return this.siroGet('/api/maps/route', {
+            fromLat: origin[1],
+            fromLng: origin[0],
+            toLat: destination[1],
+            toLng: destination[0],
+            profile: opts.profile ?? 'car',
+            steps: opts.steps === false ? 'false' : 'true',
+            alternatives: opts.alternatives ? 'true' : 'false',
+            lang: opts.lang ?? 'ar',
+            speedLimits: opts.enableSpeedLimits ? 'true' : undefined,
+        });
     }
 
     /**
@@ -270,4 +309,20 @@ export class SiroMap extends maplibregl.Map {
     }
 }
 
-export { maplibregl, SiroColors, PolylineUtils, SiroTelemetryService, TelemetryPoint, SiroTelemetryOptions };
+export {
+    maplibregl,
+    SiroColors,
+    PolylineUtils,
+    SiroTelemetryService,
+    TelemetryPoint,
+    SiroTelemetryOptions,
+    SpeedLimitSegment,
+    SpeedLimitStatus,
+    SpeedLimitTrackerOptions,
+    SiroSpeedLimitTracker,
+    SiroSpeedBadgeHud,
+    calibrateSpeedKmh,
+    speedLimitAt,
+    triggerOverspeedFeedback,
+    getOrCreateSiroDeviceId,
+};
